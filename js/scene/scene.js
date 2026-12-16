@@ -142,7 +142,7 @@ function draw(dt) {
   }
   // the anglerfish (always below the surface)
   S.lureBoost = Math.max(0, S.lureBoost - dt * .45);
-  const fx = W * .2, fy = yOf(Math.max(MIN_FISH, S.fish)) + Math.sin(t * 1.4) * 5, sc = Math.max(.42, Math.min(.62, W / 720));
+  const fx = W * .24, fy = yOf(Math.max(MIN_FISH, S.fish)) + Math.sin(t * 1.4) * 5, sc = Math.max(.42, Math.min(.62, W / 720));
   if (S.tag) angler.setLook(W * .5 - fx, yOf(S.tag.d) - fy); else angler.setLook(1, Math.sin(t * .4) * .3);
   angler.update(dt, S.swim);
   angler.draw(cx, fx, fy, sc, S.lure, S.lureBoost);

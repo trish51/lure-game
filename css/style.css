@@ -30,12 +30,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #title h1{margin:0;font-weight:300;font-size:clamp(84px,26vw,150px);line-height:.9;letter-spacing:-.02em;background:linear-gradient(180deg,#f3fdff 20%,#8ff3ea 60%,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(46,230,214,.4));animation:br 6s ease-in-out infinite}
 @keyframes br{50%{filter:drop-shadow(0 0 38px rgba(167,139,250,.5))}}
 #title .tg1{margin:14px 0 0;color:#a8c6d6;font-size:18px;font-weight:300}
-#title .foot{position:absolute;left:0;right:0;bottom:calc(24px + var(--sb));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 20px}
+#title .foot{background:linear-gradient(rgba(2,7,13,0),rgba(2,7,13,.72) 40%);position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 20px calc(24px + var(--sb))}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,380px);padding:4px;border-radius:16px;position:relative}
 .seg button{position:relative;z-index:1;height:42px;border-radius:12px;font-size:15px;font-weight:500;color:#a8c6d6;transition:color .25s}
 .seg button[aria-pressed=true]{color:#04161a}
 .seg .knob{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/2);border-radius:12px;background:var(--teal);transition:transform .35s cubic-bezier(.2,.9,.2,1)}
-#modeHint{font-size:14px;color:var(--dim);min-height:20px}
+#modeHint{font-size:14px;color:#c2d6e2;min-height:20px;padding:3px 12px;border-radius:10px;background:rgba(3,9,16,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #beginBtn{width:min(100%,380px)}
 #top{position:fixed;z-index:6;top:calc(66px + var(--st));left:50%;transform:translateX(-50%);width:min(94vw,520px);text-align:center}
 #pcard.in{animation:pin .7s cubic-bezier(.2,.9,.2,1)}
@@ -66,7 +66,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .shake{animation:sh .38s}
 @keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #tag{--c:#eaf6fb;position:fixed;z-index:4;left:0;top:0;padding:9px 18px;border-radius:14px;background:rgba(4,12,22,.75);border:1.5px solid var(--c);color:#fff;font-weight:600;font-size:17px;white-space:nowrap;box-shadow:0 0 24px color-mix(in srgb,var(--c) 70%,transparent);transition:border-color .35s,box-shadow .35s;pointer-events:none;will-change:transform}
-#rv{position:fixed;z-index:4;left:50%;top:55%;transform:translate(-50%,-50%);width:min(94vw,520px);text-align:center;pointer-events:none}
+#rv{position:fixed;z-index:4;left:50%;top:55%;transform:translate(-50%,-50%);width:min(100vw,560px);padding:34px 16px;text-align:center;pointer-events:none;background:radial-gradient(closest-side,rgba(2,7,13,.82),rgba(2,7,13,.55) 60%,rgba(2,7,13,0))}
 #rname{margin:0;font-weight:700;font-size:clamp(40px,12vw,58px);letter-spacing:.03em;line-height:1}
 #rname span{display:inline-block;animation:li .6s cubic-bezier(.2,.9,.2,1) both}
 @keyframes li{from{opacity:0;filter:blur(10px);transform:translateY(14px)}}

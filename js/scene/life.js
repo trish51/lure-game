@@ -37,7 +37,7 @@ const WHIPS = [whipSprite(4), whipSprite(5)];
 
 // ---------- world layout ----------
 const LEDGES = [];
-for (let d = 120; d < 7600; d += 170 + R() * 230) {
+for (let d = 260; d < 7600; d += 170 + R() * 230) {
   const side = LEDGES.length % 2 === 0 ? R() < .7 : R() < .3;
   const items = [];
   const n = 1 + (R() < .55 ? 1 : 0) + (R() < .25 ? 1 : 0);
@@ -45,7 +45,7 @@ for (let d = 120; d < 7600; d += 170 + R() * 230) {
     const k = R(); items.push({ kind: k < .45 ? 'anem' : k < .75 ? 'fan' : d > 2600 && k > .9 ? 'cuke' : 'whip', at: .2 + R() * .6, ph: R() * 6, s: .55 + R() * .4, v: Math.floor(R() * 3), hue: R() < .6 ? 0 : 1 });
   }
   const pts = []; for (let i = 0; i <= 6; i++) pts.push(R());
-  LEDGES.push({ d, side, w: .2 + R() * .14, h: 34 + R() * 40, pts, items });
+  LEDGES.push({ d, side, w: .14 + R() * .1, h: 34 + R() * 40, pts, items });
 }
 const JELLY = []; for (let i = 0; i < 9; i++) JELLY.push({ d: 160 + R() * 5200, fx: .1 + R() * .8, s: 18 + R() * 16, ph: R() * 6, hue: R() < .55 ? '#7ff3ff' : '#c5a8ff', vx: (R() - .5) * .006 });
 const SCHOOLS = []; for (let i = 0; i < 4; i++) { const fish = []; const n = 5 + Math.floor(R() * 4); for (let k = 0; k < n; k++) fish.push({ dx: (R() - .5) * 90, dy: (R() - .5) * 26, s: .8 + R() * .4, ph: R() * 6 }); SCHOOLS.push({ d: 25 + R() * 330, fx: R(), vx: (R() < .5 ? -1 : 1) * (.012 + R() * .012), fish }); }
