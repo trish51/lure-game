@@ -57,6 +57,15 @@ function lev(a, b, cap) {
 export function lookup(p, raw) {
   build(p); const q = p.strip(norm(raw)); if (!q) return null;
   for (const f of forms(q)) if (p.idx.has(f)) return p.idx.get(f);
+  // one distinctive word from a longer answer counts: "scooby" -> Scooby Doo, "homer" -> Homer Simpson.
+  // Words shared by 3+ answers in this prompt (like "cheese") are too generic to count.
+  if (!q.includes(' ') && q.length >= 4) {
+    if (!p.words) {
+      p.words = new Map();
+      for (const e of p.list) { const seen = new Set(); for (const k of e.keys) for (const w of k.split(' ')) if (w.length >= 4 && !seen.has(w)) { seen.add(w); if (!p.words.has(w)) p.words.set(w, []); p.words.get(w).push(e); } }
+    }
+    for (const f of forms(q)) { const hit = p.words.get(f); if (hit && hit.length < 3) return hit.reduce((a, b) => a.rank <= b.rank ? a : b); }
+  }
   // typos: none under 6 letters, 1 up to 9, 2 beyond; the first letter must match
   const cap = q.length < 6 ? 0 : q.length < 10 ? 1 : 2; if (!cap) return null;
   let best = null, bd = cap + 1;
