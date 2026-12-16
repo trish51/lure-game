@@ -1,5 +1,5 @@
 // Illustrated sea life in the same style as the anglerfish: outlined, shaded, gently animated.
-// Continuous rock walls with glowing anemones on their outcrops, and drifting jellyfish.
+// Continuous rock walls with anemones, sea grass, sponges and tube worms growing on them, and drifting jellyfish.
 import { mulberry, hexA } from '../util.js';
 
 const OUT = '#050c10';
@@ -22,6 +22,14 @@ for (const side of [0, 1]) {
     if (w < prev && rising && n++ % 2 === 0) ANEM.push({ d: d - 8, side, s: .55 + R() * .35, ph: R() * 6, hue: R() < .6 ? 0 : 1 });
     rising = w > prev; prev = w;
   }
+}
+// growth along the walls: sea grass, sponges and tube worms, clustered around each anemone
+const GROW = [];
+for (const side of [0, 1]) for (let d = 300 + R() * 60; d < 7600; d += 70 + R() * 90) { const k = R(); GROW.push({ d, side, k: k < .65 ? 'grass' : k < .9 ? 'sponge' : 'tubes', s: .55 + R() * .45, ph: R() * 6, v: R() }); }
+for (const a of ANEM) {
+  GROW.push({ d: a.d - 9, side: a.side, k: 'grass', s: .9, ph: R() * 6, v: R() });
+  GROW.push({ d: a.d + 7, side: a.side, k: 'sponge', s: .8, ph: R() * 6, v: R(), front: 1 });
+  GROW.push({ d: a.d - 2, side: a.side, k: 'grass', s: .7, ph: R() * 6, v: R(), front: 1 });
 }
 const JELLY = []; for (let i = 0; i < 9; i++) JELLY.push({ d: 160 + R() * 5200, fx: .3 + R() * .5, s: 18 + R() * 16, ph: R() * 6, hue: R() < .55 ? '#7ff3ff' : '#c5a8ff', vx: (R() - .5) * .006 });
 
@@ -69,6 +77,39 @@ function jelly(cx, x, y, s, t, ph, hue) {
   cx.restore();
 }
 
+
+function grass(cx, s, t, ph, v, deep) {
+  const n = 4 + Math.floor(v * 4);
+  for (let i = 0; i < n; i++) {
+    const f = i / (n - 1) - .5, L = (22 + Math.sin(i * 2.3 + v * 9) * 9) * s, bx = f * 10 * s;
+    const sw = Math.sin(t * 1.1 + ph + i * .6) * .35, a = -Math.PI / 2 + f * 1.1 + sw;
+    const ex = bx + Math.cos(a) * L, ey = Math.sin(a) * L, mx = bx + Math.cos(a - sw * .6) * L * .5, my = Math.sin(a - sw * .6) * L * .5;
+    cx.beginPath(); cx.moveTo(bx - 2 * s, 0); cx.quadraticCurveTo(mx - 1.5 * s, my, ex, ey); cx.quadraticCurveTo(mx + 1.5 * s, my, bx + 2 * s, 0); cx.closePath();
+    cx.fillStyle = i % 2 ? '#24483f' : '#2f5a4b'; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 1; cx.stroke();
+    if (deep > .3) { cx.fillStyle = hexA('#7ff0d0', .25 + deep * .35); cx.beginPath(); cx.arc(ex, ey, 1.4, 0, 7); cx.fill(); }
+  }
+}
+function sponge(cx, s, t, v) {
+  const cols = v < .5 ? ['#7b4a63', '#3e2433'] : ['#7a5f34', '#3d2f1a'];
+  const blobs = [[-7, -4, 7], [3, -6, 8.5], [11, -2, 5.5], [-1, 0, 6]];
+  for (const [x, y, r] of blobs) {
+    const g = cx.createRadialGradient(x * s - r * s * .3, y * s - r * s * .4, 1, x * s, y * s, r * s);
+    g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
+    cx.beginPath(); cx.arc(x * s, y * s, r * s, 0, 7); cx.fillStyle = g; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 1.3; cx.stroke();
+  }
+  cx.fillStyle = 'rgba(10,6,8,.75)'; for (const [x, y] of [[-6, -8], [4, -11], [10, -5], [0, -4]]) { cx.beginPath(); cx.ellipse(x * s, y * s, 1.6 * s, 1.1 * s, 0, 0, 7); cx.fill(); }
+}
+function tubes(cx, s, t, ph, v) {
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1) * 4 * s, L = (10 + ((i * 7 + v * 10) % 7)) * s, lean = Math.sin(t * .8 + ph + i) * .12 + (i - 2) * .08;
+    const ex = x + Math.sin(lean) * L, ey = -Math.cos(lean) * L;
+    cx.strokeStyle = OUT; cx.lineWidth = 3.4 * s; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(ex, ey); cx.stroke();
+    cx.strokeStyle = '#6f675a'; cx.lineWidth = 1.8 * s; cx.stroke();
+    const open = .5 + .5 * Math.sin(t * 1.6 + ph + i * 1.3), c = i % 2 ? '#ff8fb8' : '#8ff6ff';
+    for (let k = -2; k <= 2; k++) { const a = -Math.PI / 2 + lean + k * .35 * open; cx.strokeStyle = hexA(c, .55); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ex, ey); cx.lineTo(ex + Math.cos(a) * 5 * s, ey + Math.sin(a) * 5 * s); cx.stroke(); }
+  }
+}
+
 function wall(cx, side, W, H, yOf, depthAt) {
   const pts = [];
   for (let y = -20; y <= H + 20; y += 10) { const d = depthAt(y), w = wallAt(d, side) * W; pts.push([side ? W - w : w, y, d]); }
@@ -96,9 +137,16 @@ export function drawLife(cx, v) {
     const y = yOf(j.d) + Math.sin(t * .5 + j.ph) * 14; if (y < -j.s * 4 || y > H + j.s * 2 || y < surf + j.s) continue; jelly(cx, j.fx * W, y, j.s, t, j.ph, j.hue);
   }
   wall(cx, 0, W, H, yOf, depthAt); wall(cx, 1, W, H, yOf, depthAt);
+  const place = (d, side, inset) => { const w = wallAt(d, side) * W; return [side ? W - w + inset : w - inset, yOf(d)]; };
+  const growth = front => { for (const g of GROW) {
+    if (!!g.front !== front) continue; const [x, y] = place(g.d, g.side, 3); if (y < -50 || y > H + 50 || wallAt(g.d, g.side) < .02) continue;
+    cx.save(); cx.translate(x, y); cx.rotate(g.side ? -1.15 : 1.15);
+    if (g.k === 'grass') grass(cx, g.s, t, g.ph, g.v, deep(g.d)); else if (g.k === 'sponge') sponge(cx, g.s, t, g.v); else tubes(cx, g.s, t, g.ph, g.v);
+    cx.restore(); } };
+  growth(false);
   for (const a of ANEM) {
-    const y = yOf(a.d); if (y < -60 || y > H + 60) continue;
-    const w = wallAt(a.d, a.side) * W, x = a.side ? W - w + 3 : w - 3;
+    const [x, y] = place(a.d, a.side, 5); if (y < -60 || y > H + 60) continue;
     cx.save(); cx.translate(x, y + 4); cx.rotate(a.side ? -1.05 : 1.05); anemone(cx, 0, 0, a.s, t, a.ph, a.hue, deep(a.d)); cx.restore();
   }
+  growth(true);
 }

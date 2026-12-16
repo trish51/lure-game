@@ -11,7 +11,7 @@ const water = createWater($('water'));
 export const angler = createAngler();
 let W = 0, H = 0, BH = 0, BW = 0, PPM = 1;
 export const view = () => ({ W, H });
-export const S = { cam: 0, camT: 0, dcam: 0, fish: 70, fishT: 70, tag: null, markers: null, landed: -1, flash: [0, 0, 0, 0, 0], wob: [null, null, null, null, null], alarm: 0, t: 0, speed: 3, lure: '#ffe9a8', lureBoost: 0, moonA: 1, moonT: 1, inGame: false, swim: 0 };
+export const S = { cam: 0, camT: 0, dcam: 0, fish: 70, fishT: 70, tag: null, markers: null, landed: -1, flash: [0, 0, 0, 0, 0], wob: [null, null, null, null, null], alarm: 0, t: 0, speed: 3, lure: '#a8f4ff', lureBoost: 0, fishV: 0, pitch: 0, sway: 0, fishRate: 2.2, moonA: 1, moonT: 1, inGame: false, swim: 0 };
 export const anchor = () => Math.min(H * .52, BH * .46);
 export const yOf = d => anchor() + (d - S.cam) * PPM;
 export const titleCam = () => -(BH * .62 - anchor()) / PPM;
@@ -143,10 +143,16 @@ function draw(dt) {
   }
   // the anglerfish (always below the surface)
   S.lureBoost = Math.max(0, S.lureBoost - dt * .45);
-  const fx = W * .24, fy = yOf(Math.max(MIN_FISH, S.fish)) + Math.sin(t * 1.4) * 5, sc = Math.max(.42, Math.min(.62, W / 720));
-  if (S.tag) angler.setLook(W * .5 - fx, yOf(S.tag.d) - fy); else angler.setLook(1, Math.sin(t * .4) * .3);
-  angler.update(dt, S.swim);
-  angler.draw(cx, fx, fy, sc, S.lure, S.lureBoost);
+  // swimming: pitch toward the direction of travel, beat the tail harder, trail bubbles
+  const vpx = S.fishV * PPM, speed = Math.min(1, Math.abs(vpx) / 260);
+  const pitchT = Math.max(-.85, Math.min(.85, Math.atan2(vpx, 220))) + Math.sin(t * .9) * .04;
+  S.pitch += (pitchT - S.pitch) * Math.min(1, dt * 4);
+  S.sway += dt * (1 + speed * 3);
+  const fx = W * .24 + Math.sin(S.sway) * 14 * speed, fy = yOf(Math.max(MIN_FISH, S.fish)) + Math.sin(t * 1.4) * 5 * (1 - speed), sc = Math.max(.42, Math.min(.6, W / 720));
+  if (S.tag) angler.setLook(W * .5 - fx, yOf(S.tag.d) - fy); else angler.setLook(1, Math.sin(t * .4) * .3 + S.pitch);
+  angler.update(dt, Math.max(speed, S.swim));
+  if (speed > .25 && Math.random() < speed * .5) bubbles(fx - Math.cos(S.pitch) * 40 * sc, fy - Math.sin(S.pitch) * 40 * sc, 1, 8);
+  angler.draw(cx, fx, fy, sc, S.lure, S.lureBoost, S.pitch);
   if (fy > top) { cx.fillStyle = 'rgba(234,246,251,.55)'; cx.beginPath(); cx.moveTo(W - 2, fy - 5); cx.lineTo(W - 9, fy); cx.lineTo(W - 2, fy + 5); cx.fill(); }
   if (S.alarm > 0) { const a = S.alarm * (.13 + .06 * Math.sin(t * 7)); const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); g.addColorStop(0, 'rgba(255,138,92,0)'); g.addColorStop(1, `rgba(255,110,70,${a})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
 }
@@ -167,8 +173,8 @@ function frame(now) {
     if (p >= 1 && !g.done) { g.done = true; S.swim = 0; g.cb && g.cb(); }
   }
   const prev = S.cam; S.cam += (S.camT - S.cam) * (1 - Math.exp(-dt * S.speed)); S.dcam = S.cam - prev;
-  S.fish += (S.fishT - S.fish) * (1 - Math.exp(-dt * 2.2));
-  if (Math.random() < .01) bubbles(W * .2 + 50, yOf(Math.max(MIN_FISH, S.fish)) - 10, 1 + Math.floor(Math.random() * 2), 6);
+  const pf = S.fish; S.fish += (S.fishT - S.fish) * (1 - Math.exp(-dt * S.fishRate)); S.fishV = dt > 0 ? (S.fish - pf) / dt : 0;
+  if (Math.random() < .01) bubbles(W * .24 + 40, yOf(Math.max(MIN_FISH, S.fish)) - 10, 1 + Math.floor(Math.random() * 2), 6);
   draw(dt); requestAnimationFrame(frame);
 }
 export function startScene() {

@@ -34,7 +34,7 @@ export function startTurn() { G.players.length > 1 ? handoff(curP(), beginTurn) 
 function beginTurn() {
   const pl = curP(), p = prompt();
   closeSheet(); hideAll(); hud();
-  S.camT = pl.depth; S.fishT = pl.depth; S.markers = { base: pl.depth }; S.landed = -1; S.lure = '#ffe9a8';
+  S.camT = pl.depth; S.fishT = pl.depth; S.markers = { base: pl.depth }; S.landed = -1; S.lure = '#a8f4ff';
   $('pn').textContent = `${G.i + 1} / ${G.ids.length}`; $('pt').textContent = p[1];
   $('pwho').textContent = G.players.length > 1 ? pl.n + "'s turn" : ''; show('pwho', G.players.length > 1);
   const nope = $('nope'); nope.classList.remove('go'); nope.textContent = '';
@@ -56,7 +56,7 @@ function beginTurn() {
 function wrong(msg) {
   SFX.wrong(); const f = $('nope'); f.textContent = msg; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   const b = $('bar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('inp').select();
-  S.lure = '#ff8a5c'; setTimeout(() => { if (G.phase === 'answer') S.lure = '#ffe9a8'; }, 500);
+  S.lure = '#ff8a5c'; setTimeout(() => { if (G.phase === 'answer') S.lure = '#a8f4ff'; }, 500);
 }
 $('bar').onsubmit = async ev => {
   ev.preventDefault(); if (G.phase !== 'answer') return;
@@ -132,7 +132,7 @@ function finish() {
     G.lastRec = rec;
   }
   const { W } = view();
-  S.speed = 1.1; S.camT = -30; S.fishT = 40; S.swim = .6;
+  S.speed = 1.1; S.camT = -30; S.fishT = 40; S.fishRate = 1.25; S.swim = .6;
   for (let i = 0; i < 12; i++) setTimeout(() => bubbles(W * .2 + 40, yOf(Math.max(55, S.fish)), 6, 24), i * 130);
-  setTimeout(() => { S.speed = 3; S.swim = 0; G.players.length === 1 ? results(G.lastRec) : partyEnd(); }, 1700);
+  setTimeout(() => { S.speed = 3; S.swim = 0; S.fishRate = 2.2; G.players.length === 1 ? results(G.lastRec) : partyEnd(); }, 1700);
 }

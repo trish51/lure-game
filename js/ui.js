@@ -21,7 +21,7 @@ export function setMode(m) {
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { SFX.bloop(); setMode(b.dataset.m); });
 export function toTitle() {
   stopTimers(); G.phase = null; G.ids = null; hideAll(); closeMenu(); closeSheet(); $('hud').classList.add('bare');
-  S.markers = null; S.tag = null; S.speed = 1.5; S.camT = titleCam(); S.fishT = 80; S.lure = '#ffe9a8'; S.moonT = 1; S.inGame = false;
+  S.markers = null; S.tag = null; S.speed = 1.5; S.camT = titleCam(); S.fishT = 80; S.lure = '#a8f4ff'; S.moonT = 1; S.inGame = false;
   setMode(settings.mode); show('title', true); setTimeout(() => { S.speed = 3; }, 1800);
 }
 export function daily(n) {
@@ -46,8 +46,10 @@ const IC = {
 };
 function menuHTML() {
   const it = (k, t, s, fn) => `<button class="it" data-f="${fn}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span><b>${t}</b><small>${s}</small></span></button>`;
-  return (G.ids && !G.done ? `<div class="grp" style="margin-top:8px">${it('leave', 'Leave this dive', "Back to the surface. It won't count", 'leave')}</div>` : '') +
-    `<div class="sect">Play</div><div class="grp">${it('packs', 'Themed packs', 'Food, places, fiction, Mzansi and more', 'packs')}${it('party', 'Party', 'Pass one phone around', 'party')}${it('arch', 'Archive', 'Replay earlier daily dives', 'arch')}</div>
+  // during a dive, only what's useful mid-game, with leaving at the bottom
+  if (G.ids && !G.done) return `<div class="sect">Help</div><div class="grp">${it('help', 'How to play', 'The rules', 'help')}${it('set', 'Settings', 'Sound, motion, timer', 'set')}</div>
+     <div class="grp" style="margin-top:22px">${it('leave', 'Leave this dive', "Back to the surface. It won't count", 'leave')}</div>`;
+  return `<div class="sect">Play</div><div class="grp">${it('packs', 'Themed packs', 'Food, places, fiction, Mzansi and more', 'packs')}${it('party', 'Party', 'Pass one phone around', 'party')}${it('arch', 'Archive', 'Replay earlier daily dives', 'arch')}</div>
      <div class="sect">You</div><div class="grp">${it('stats', 'My stats', 'Best and recent scores', 'stats')}</div>
      <div class="sect">Help</div><div class="grp">${it('help', 'How to play', 'The rules', 'help')}${it('set', 'Settings', 'Sound, motion, timer', 'set')}${it('info', 'Credits', 'Font and art', 'credits')}</div>`;
 }
