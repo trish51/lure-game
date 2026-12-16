@@ -75,6 +75,7 @@ function draw(dt) {
     cx.strokeStyle = 'rgba(8,16,28,.8)'; cx.lineWidth = 1.5; cx.lineCap = 'round';
     for (const b of BIRDS) { const x = ((b.fx * W + t * b.v) % (W + 80)) - 40, y = surf - b.hy * BH + Math.sin(t * .8 + b.ph) * 6, f = Math.sin(t * 6 + b.ph) * .6; cx.beginPath(); cx.moveTo(x - b.s, y - b.s * (.2 + f * .5)); cx.quadraticCurveTo(x - b.s * .4, y - b.s * .5, x, y); cx.quadraticCurveTo(x + b.s * .4, y - b.s * .5, x + b.s, y - b.s * (.2 + f * .5)); cx.stroke(); }
   }
+  if (surf > -60 && surf < H && S.moonA > .02) for (let i = 0; i < 16; i++) { const y = surf + 6 + i * i * 1.3, w = (30 - i * 1.5) * (.7 + .5 * Math.abs(Math.sin(t * 1.6 + i * 1.3))); cx.fillStyle = `rgba(225,240,250,${Math.max(0, .3 - i * .018) * S.moonA})`; cx.beginPath(); cx.ellipse(mp.x + Math.sin(t * 1.2 + i * .9) * 7, y, w / 2, 1, 0, 0, 7); cx.fill(); }
   // boat on the surface
   if (surf > -60 && surf < H + 40) {
     const bx = W * .55, by = surf + Math.sin(t * 1.5) * 1.6, rot = Math.sin(t * 1.2) * .035;
@@ -88,7 +89,7 @@ function draw(dt) {
   cx.font = '500 12px Outfit,sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   for (const [d, txt] of ZONES) { const y = yOf(d); if (y < surf + 10 || y < -10 || y > H + 10) continue; cx.fillStyle = 'rgba(160,200,220,.24)'; if ('letterSpacing' in cx) cx.letterSpacing = '4px'; cx.fillText(txt.toUpperCase(), 16, y); if ('letterSpacing' in cx) cx.letterSpacing = '0px'; }
   // sea life
-  drawLife(cx, { W, H, t, yOf, surf, dt });
+  drawLife(cx, { W, H, t, yOf, surf, dt, depthAt: y => S.cam + (y - anchor()) / PPM });
   // depth ruler
   const rx = W - 10; cx.fillStyle = 'rgba(160,200,220,.12)'; cx.fillRect(rx, top, 1, H - top); cx.textAlign = 'right'; cx.font = '400 10px Outfit,sans-serif';
   const d0 = Math.max(0, Math.floor((S.cam - anchor() / PPM) / 100) * 100), d1 = S.cam + (H - anchor()) / PPM;

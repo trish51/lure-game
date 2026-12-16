@@ -5,10 +5,11 @@ import { hexA } from '../util.js';
 
 const P2 = d => new Path2D(d);
 const TAIL = P2('M48 84 C34 70 20 56 6 50 C11 68 14 82 18 95 C14 108 11 122 6 140 C20 134 34 120 48 106 Z');
-const BODY = P2('M44 95 C46 64 86 42 130 42 C166 42 196 56 208 82 C212 90 212 97 210 102 L152 107 C142 126 104 138 74 130 C56 125 44 112 44 95 Z');
+const BODY = P2('M44 95 C46 64 86 42 130 42 C166 42 196 56 208 82 C213 92 212 100 206 105 C198 112 178 112 160 108 C144 126 104 138 74 130 C56 125 44 112 44 95 Z');
 const BELLY = P2('M66 118 C94 133 132 130 150 112 C128 120 96 122 66 110 Z');
-const MOUTH = P2('M152 103 L210 99 L214 113 C198 124 172 126 153 113 Z');
-const JAW = P2('M150 104 C158 128 192 137 218 115 L215 108 C194 121 170 120 151 106 Z');
+const MOUTH = P2('M160 106 C178 106 196 105 207 101 C205 112 188 120 166 114 Z');
+const JAW = P2('M159 107 C172 110 194 109 206 103 C206 113 196 123 178 123 C167 123 160 117 159 107 Z');
+const LIP = P2('M160 107 C178 108 196 106 207 101');
 const FIN = P2('M104 104 C90 112 84 128 88 140 C100 134 112 122 115 108 Z');
 const MARKS = ['M88 70 C98 63 112 63 121 70', 'M95 86 C103 81 112 83 118 88', 'M131 60 C139 55 148 57 152 64', 'M70 98 C76 92 84 92 88 96'].map(P2);
 const OUT = '#061214', BODY_A = '#2f5658', BODY_B = '#142a2e', MARK = '#a7a14a';
@@ -43,7 +44,7 @@ export function createAngler() {
       const t = st.t, sp = 1 + st.swim * 1.6 + st.wiggle * 3;
       const tail = Math.sin(t * (3.2 + sp * 2)) * (.16 + st.swim * .14 + st.wiggle * .25);
       const fin = Math.sin(t * 6.5) * .28;
-      const jawOpen = .05 + .035 * Math.sin(t * 1.4) + Math.sin(Math.min(1, st.chomp) * Math.PI) * .42;
+      const jawOpen = .02 + .02 * Math.sin(t * 1.4) + Math.sin(Math.min(1, st.chomp) * Math.PI) * .3;
       const tilt = Math.sin(t * 1.1) * .04 - st.swim * .06;
       cx.save(); cx.translate(X, Y); cx.rotate(tilt); cx.scale(s, s); cx.translate(-120, -92);
       cx.lineJoin = 'round'; cx.lineCap = 'round';
@@ -73,13 +74,14 @@ export function createAngler() {
       cx.fillStyle = 'rgba(96,140,124,.35)'; cx.fill(BELLY);
       cx.strokeStyle = hexA(MARK, .55); cx.lineWidth = 2; for (const m of MARKS) cx.stroke(m);
       cx.fillStyle = 'rgba(160,200,180,.18)'; for (const [a, b, r] of [[96, 76, 2.5], [108, 100, 2], [128, 82, 2.2], [84, 112, 1.8], [140, 96, 1.6]]) { cx.beginPath(); cx.arc(a, b, r, 0, 7); cx.fill(); }
-      teeth(cx, 158, 207, 103, 100, 6, 10, false);
+      teeth(cx, 172, 202, 107, 104, 4, 5, false);
       cx.strokeStyle = OUT; cx.lineWidth = 2.4; cx.stroke(BODY);
       // lower jaw hinges open
-      cx.save(); cx.translate(151, 106); cx.rotate(jawOpen); cx.translate(-151, -106);
-      teeth(cx, 162, 210, 113, 111, 5, 9, true);
+      cx.save(); cx.translate(160, 107); cx.rotate(jawOpen); cx.translate(-160, -107);
+      teeth(cx, 178, 200, 110, 107, 3, 4, true);
       const jg = cx.createLinearGradient(0, 104, 0, 136); jg.addColorStop(0, '#24474a'); jg.addColorStop(1, '#10242a');
-      cx.fillStyle = jg; cx.fill(JAW); cx.strokeStyle = OUT; cx.lineWidth = 2.4; cx.stroke(JAW); cx.restore();
+      cx.fillStyle = jg; cx.fill(JAW); cx.strokeStyle = OUT; cx.lineWidth = 2.2; cx.stroke(JAW); cx.restore();
+      cx.strokeStyle = OUT; cx.lineWidth = 2.2; cx.stroke(LIP);
       // pectoral fin flutters
       cx.save(); cx.translate(106, 104); cx.rotate(fin); cx.translate(-106, -104);
       cx.fillStyle = 'rgba(52,96,98,.92)'; cx.fill(FIN); cx.strokeStyle = OUT; cx.lineWidth = 1.8; cx.stroke(FIN);

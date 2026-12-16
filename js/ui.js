@@ -59,7 +59,15 @@ $('menuBtn').onclick = () => { SFX.bloop(); openMenu(); }; $('mClose').onclick =
 
 // ---------- sheets ----------
 let lockSheet = false;
-function sheet(html) { $('sheetc').innerHTML = html; show('sheet', true); }
+// Title and buttons stay put; only the middle content scrolls.
+function sheet(html) {
+  const c = $('sheetc'); c.innerHTML = html;
+  const kids = [...c.children], head = [], foot = [];
+  while (kids.length && (kids[0].tagName === 'H2' || kids[0].classList.contains('lead') || (kids[0].tagName === 'P' && kids.length > 2))) head.push(kids.shift());
+  while (kids.length && kids[kids.length - 1].classList.contains('acts')) foot.unshift(kids.pop());
+  if (kids.length) { const sb = document.createElement('div'); sb.className = 'sb'; kids.forEach(k => sb.appendChild(k)); c.insertBefore(sb, foot[0] || null); }
+  show('sheet', true); c.querySelector('.sb') && (c.querySelector('.sb').scrollTop = 0);
+}
 export function closeSheet() { show('sheet', false); }
 $('sheet').onclick = e => { if (e.target.id === 'sheet' && !lockSheet) closeSheet(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); if (!lockSheet) closeSheet(); } });

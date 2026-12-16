@@ -1,6 +1,6 @@
 # Lure
 
-A free daily word game set in a bioluminescent night ocean. You get 7 everyday prompts ("Name a soup").
+A free daily word game set in a bioluminescent night ocean: name something rare and watch it sink. You get 7 everyday prompts ("Name a soup").
 Any correct answer counts, but rarer answers sink deeper and score more.
 
 ## Play locally

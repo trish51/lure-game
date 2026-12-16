@@ -1,55 +1,29 @@
 // Illustrated sea life in the same style as the anglerfish: outlined, shaded, gently animated.
-// Rock ledges carry glowing anemones, sea fans and sea whips; jellyfish, small fish,
-// lanternfish and sea cucumbers live at fitting depths.
+// Continuous rock walls with glowing anemones on their outcrops, and drifting jellyfish.
 import { mulberry, hexA } from '../util.js';
 
 const OUT = '#050c10';
 const R = mulberry(4242);
 
-// ---------- pre-rendered plant sprites (drawn once) ----------
-function fanSprite(color, seed) {
-  const r = mulberry(seed), c = document.createElement('canvas'); c.width = 150; c.height = 170;
-  const g = c.getContext('2d'); g.lineCap = 'round';
-  const branch = (x, y, a, len, w, depth) => {
-    if (depth === 0 || len < 4) return;
-    const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
-    g.strokeStyle = OUT; g.lineWidth = w + 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
-    g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
-    const n = depth > 3 ? 2 : 2 + (r() < .3 ? 1 : 0);
-    for (let i = 0; i < n; i++) branch(x2, y2, a + (i - (n - 1) / 2) * (.45 + r() * .25), len * (.68 + r() * .12), Math.max(1, w * .7), depth - 1);
-  };
-  branch(75, 168, -Math.PI / 2, 38, 6, 7);
-  return c;
-}
-function whipSprite(seed) {
-  const r = mulberry(seed), c = document.createElement('canvas'); c.width = 70; c.height = 170;
-  const g = c.getContext('2d'); g.lineCap = 'round';
-  g.strokeStyle = OUT; g.lineWidth = 5; g.beginPath(); g.moveTo(35, 168); g.quadraticCurveTo(30, 90, 36, 10); g.stroke();
-  g.strokeStyle = '#2d4d5a'; g.lineWidth = 3; g.stroke();
-  for (let y = 150; y > 14; y -= 6) {
-    const k = (168 - y) / 160, l = 22 * Math.sin(Math.PI * Math.min(1, k * 1.15)) + 4, x = 35 - 4 * k;
-    for (const sd of [-1, 1]) { g.strokeStyle = OUT; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + sd * l * .6, y - 3, x + sd * l, y - 8 - r() * 3); g.stroke(); g.strokeStyle = '#33596a'; g.lineWidth = 1.6; g.stroke(); }
-  }
-  return c;
-}
-const FANS = [fanSprite('#8a3446', 1), fanSprite('#7b2f55', 2), fanSprite('#2f6b74', 3)];
-const WHIPS = [whipSprite(4), whipSprite(5)];
-
 // ---------- world layout ----------
-const LEDGES = [];
-for (let d = 260; d < 7600; d += 170 + R() * 230) {
-  const side = LEDGES.length % 2 === 0 ? R() < .7 : R() < .3;
-  const items = [];
-  const n = 1 + (R() < .55 ? 1 : 0) + (R() < .25 ? 1 : 0);
-  for (let i = 0; i < n; i++) {
-    const k = R(); items.push({ kind: k < .45 ? 'anem' : k < .75 ? 'fan' : d > 2600 && k > .9 ? 'cuke' : 'whip', at: .2 + R() * .6, ph: R() * 6, s: .55 + R() * .4, v: Math.floor(R() * 3), hue: R() < .6 ? 0 : 1 });
+// Continuous rock walls run down both sides from about 250 m, so rocks never float or stop.
+// Their edge comes from layered sine waves; anemones grow out of the outcrops.
+const SEED = [R() * 10, R() * 10, R() * 10, R() * 10, R() * 10, R() * 10];
+const ramp = d => Math.min(1, Math.max(0, (d - 230) / 300));
+export const wallAt = (d, side) => {
+  const o = side ? 3 : 0;
+  return ramp(d) * Math.max(.03, .09 + .045 * Math.sin(d * .0042 + SEED[o]) + .03 * Math.sin(d * .011 + SEED[o + 1]) + .015 * Math.sin(d * .031 + SEED[o + 2]));
+};
+const ANEM = [];
+for (const side of [0, 1]) {
+  let prev = 0, rising = false, n = 0;
+  for (let d = 300; d < 7600; d += 8) {
+    const w = wallAt(d, side);
+    if (w < prev && rising && n++ % 2 === 0) ANEM.push({ d: d - 8, side, s: .55 + R() * .35, ph: R() * 6, hue: R() < .6 ? 0 : 1 });
+    rising = w > prev; prev = w;
   }
-  const pts = []; for (let i = 0; i <= 6; i++) pts.push(R());
-  LEDGES.push({ d, side, w: .14 + R() * .1, h: 34 + R() * 40, pts, items });
 }
-const JELLY = []; for (let i = 0; i < 9; i++) JELLY.push({ d: 160 + R() * 5200, fx: .1 + R() * .8, s: 18 + R() * 16, ph: R() * 6, hue: R() < .55 ? '#7ff3ff' : '#c5a8ff', vx: (R() - .5) * .006 });
-const SCHOOLS = []; for (let i = 0; i < 4; i++) { const fish = []; const n = 5 + Math.floor(R() * 4); for (let k = 0; k < n; k++) fish.push({ dx: (R() - .5) * 90, dy: (R() - .5) * 26, s: .8 + R() * .4, ph: R() * 6 }); SCHOOLS.push({ d: 25 + R() * 330, fx: R(), vx: (R() < .5 ? -1 : 1) * (.012 + R() * .012), fish }); }
-const LANTERN = []; for (let i = 0; i < 10; i++) LANTERN.push({ d: 650 + R() * 2600, fx: R(), vx: (R() < .5 ? -1 : 1) * (.006 + R() * .01), ph: R() * 6, s: .8 + R() * .5 });
+const JELLY = []; for (let i = 0; i < 9; i++) JELLY.push({ d: 160 + R() * 5200, fx: .3 + R() * .5, s: 18 + R() * 16, ph: R() * 6, hue: R() < .55 ? '#7ff3ff' : '#c5a8ff', vx: (R() - .5) * .006 });
 
 // ---------- drawing ----------
 function anemone(cx, x, y, s, t, ph, hue, glow) {
@@ -68,17 +42,6 @@ function anemone(cx, x, y, s, t, ph, hue, glow) {
   const sg = cx.createLinearGradient(0, -22, 0, 0); sg.addColorStop(0, '#6b4cc4'); sg.addColorStop(1, '#2a1a5c');
   cx.beginPath(); cx.moveTo(-9, -21); cx.quadraticCurveTo(0, -25, 9, -21); cx.lineTo(7, 0); cx.lineTo(-7, 0); cx.closePath();
   cx.fillStyle = sg; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 2; cx.stroke();
-  cx.restore();
-}
-function cucumber(cx, x, y, s, t, ph) {
-  cx.save(); cx.translate(x, y); cx.scale(s, s);
-  const w = 1 + Math.sin(t * .8 + ph) * .04;
-  cx.beginPath(); cx.moveTo(-30 * w, 0);
-  for (let i = 0; i <= 12; i++) { const f = i / 12, xx = -30 * w + f * 60 * w, yy = -14 * Math.sin(Math.PI * f) - (i % 2) * 2.5; cx.lineTo(xx, yy); }
-  cx.lineTo(30 * w, 0); cx.closePath();
-  const g = cx.createLinearGradient(0, -16, 0, 0); g.addColorStop(0, '#5c3d9c'); g.addColorStop(1, '#2d1d55');
-  cx.fillStyle = g; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 2; cx.stroke();
-  cx.fillStyle = 'rgba(200,170,255,.35)'; for (let i = 0; i < 7; i++) { cx.beginPath(); cx.arc(-22 + i * 7.5, -8 - Math.sin(i) * 2, 1.4, 0, 7); cx.fill(); }
   cx.restore();
 }
 function jelly(cx, x, y, s, t, ph, hue) {
@@ -105,59 +68,37 @@ function jelly(cx, x, y, s, t, ph, hue) {
   cx.fillStyle = hexA('#ffffff', .25); cx.beginPath(); cx.ellipse(-s * .35, -s * .45, s * .18, s * .08, -.6, 0, 7); cx.fill();
   cx.restore();
 }
-function smallFish(cx, x, y, s, dir, t, ph) {
-  cx.save(); cx.translate(x, y); cx.scale(dir * s, s);
-  const tw = Math.sin(t * 9 + ph) * .3;
-  cx.save(); cx.translate(-9, 0); cx.rotate(tw); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-8, -5); cx.lineTo(-7, 0); cx.lineTo(-8, 5); cx.closePath();
-  cx.fillStyle = '#35576a'; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 1.2; cx.stroke(); cx.restore();
-  const g = cx.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, '#7fa2b4'); g.addColorStop(1, '#2d4a5a');
-  cx.beginPath(); cx.ellipse(0, 0, 11, 4.6, 0, 0, 7); cx.fillStyle = g; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 1.2; cx.stroke();
-  cx.fillStyle = '#0a1418'; cx.beginPath(); cx.arc(6, -1, 1.3, 0, 7); cx.fill();
-  cx.restore();
-}
-function lantern(cx, x, y, s, dir, t, ph) {
-  cx.save(); cx.translate(x, y); cx.scale(dir * s, s);
-  const tw = Math.sin(t * 6 + ph) * .25;
-  cx.save(); cx.translate(-12, 0); cx.rotate(tw); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-9, -6); cx.lineTo(-9, 6); cx.closePath(); cx.fillStyle = '#0d1a22'; cx.fill(); cx.strokeStyle = OUT; cx.stroke(); cx.restore();
-  cx.beginPath(); cx.moveTo(-13, 0); cx.quadraticCurveTo(0, -8, 14, -1); cx.quadraticCurveTo(10, 6, -13, 0); cx.fillStyle = '#122430'; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 1.2; cx.stroke();
-  for (let i = 0; i < 5; i++) { const a = .5 + .5 * Math.sin(t * 2.4 + ph + i); cx.fillStyle = `rgba(110,240,255,${.5 + a * .5})`; cx.beginPath(); cx.arc(-8 + i * 4.5, 2.2, 1.1, 0, 7); cx.fill(); }
-  cx.fillStyle = '#9fe9ff'; cx.beginPath(); cx.arc(9, -2, 1.6, 0, 7); cx.fill();
-  cx.restore();
+
+function wall(cx, side, W, H, yOf, depthAt) {
+  const pts = [];
+  for (let y = -20; y <= H + 20; y += 10) { const d = depthAt(y), w = wallAt(d, side) * W; pts.push([side ? W - w : w, y, d]); }
+  if (pts.every(p => Math.abs(p[0] - (side ? W : 0)) < .5)) return;
+  const edge = side ? W : 0;
+  cx.beginPath(); cx.moveTo(edge, pts[0][1]); for (const p of pts) cx.lineTo(p[0], p[1]); cx.lineTo(edge, pts[pts.length - 1][1]); cx.closePath();
+  const d0 = pts[0][2], g = cx.createLinearGradient(0, 0, 0, H);
+  const shade = d => { const k = Math.min(1, Math.max(0, d / 4000)); return `rgb(${Math.round(30 - 18 * k)},${Math.round(46 - 28 * k)},${Math.round(56 - 34 * k)})`; };
+  g.addColorStop(0, shade(d0)); g.addColorStop(1, shade(pts[pts.length - 1][2]));
+  cx.fillStyle = g; cx.fill();
+  // inner darker band gives the wall some depth
+  cx.beginPath(); cx.moveTo(edge, pts[0][1]); for (const p of pts) cx.lineTo(edge + (p[0] - edge) * .55, p[1]); cx.lineTo(edge, pts[pts.length - 1][1]); cx.closePath();
+  cx.fillStyle = 'rgba(2,6,10,.35)'; cx.fill();
+  cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]));
+  cx.strokeStyle = OUT; cx.lineWidth = 2.2; cx.stroke();
+  cx.beginPath(); pts.forEach((p, i) => { const x = p[0] + (side ? -2 : 2); i ? cx.lineTo(x, p[1]) : cx.moveTo(x, p[1]); });
+  cx.strokeStyle = 'rgba(130,190,200,.1)'; cx.lineWidth = 1.5; cx.stroke();
 }
 
 export function drawLife(cx, v) {
-  const { W, H, t, yOf, surf, dt } = v;
+  const { W, H, t, yOf, surf, dt, depthAt } = v;
   const deep = d => Math.min(1, Math.max(0, (d - 150) / 900));
-  // swimmers behind the ledges
-  for (const sc of SCHOOLS) {
-    sc.fx += sc.vx * dt; if (sc.fx > 1.3) sc.fx = -.3; if (sc.fx < -.3) sc.fx = 1.3;
-    const y = yOf(sc.d); if (y < -60 || y > H + 60) continue;
-    for (const f of sc.fish) { const fy = y + f.dy + Math.sin(t * 1.3 + f.ph) * 4; if (fy < surf + 8) continue; smallFish(cx, sc.fx * W + f.dx + Math.sin(t * .9 + f.ph) * 5, fy, f.s, Math.sign(sc.vx), t, f.ph); }
-  }
-  for (const l of LANTERN) {
-    l.fx += l.vx * dt; if (l.fx > 1.2) l.fx = -.2; if (l.fx < -.2) l.fx = 1.2;
-    const y = yOf(l.d) + Math.sin(t * .8 + l.ph) * 6; if (y < -30 || y > H + 30) continue; lantern(cx, l.fx * W, y, l.s, Math.sign(l.vx), t, l.ph);
-  }
   for (const j of JELLY) {
     j.fx += j.vx * dt; if (j.fx > 1.15) j.fx = -.15; if (j.fx < -.15) j.fx = 1.15;
     const y = yOf(j.d) + Math.sin(t * .5 + j.ph) * 14; if (y < -j.s * 4 || y > H + j.s * 2 || y < surf + j.s) continue; jelly(cx, j.fx * W, y, j.s, t, j.ph, j.hue);
   }
-  // ledges with their plants
-  for (const L of LEDGES) {
-    const y = yOf(L.d); if (y < -200 || y - L.h > H + 40) continue;
-    const w = L.w * W, X = v => L.side ? v : W - v, top = i => y - L.h * (.55 + L.pts[i] * .45);
-    cx.beginPath(); cx.moveTo(X(-10), y + 400);
-    for (let i = 0; i <= 6; i++) cx.lineTo(X(-10 + (w + 10) * i / 6), top(i) + (i === 6 ? L.h * .5 : 0));
-    cx.lineTo(X(w * .85), y + 400); cx.closePath();
-    const g = cx.createLinearGradient(0, y - L.h, 0, y + 200); g.addColorStop(0, '#1a2a33'); g.addColorStop(1, '#070d11');
-    cx.fillStyle = g; cx.fill(); cx.strokeStyle = OUT; cx.lineWidth = 2; cx.stroke();
-    cx.strokeStyle = 'rgba(140,190,200,.12)'; cx.lineWidth = 1.5; cx.beginPath(); for (let i = 0; i <= 5; i++) { const px = X(-10 + (w + 10) * i / 6); i ? cx.lineTo(px, top(i) + 2) : cx.moveTo(px, top(i) + 2); } cx.stroke();
-    for (const it of L.items) {
-      const ix = X(w * it.at), k = Math.min(6, Math.round(it.at * 6)), iy = top(k) + 2;
-      if (it.kind === 'anem') anemone(cx, ix, iy, it.s, t, it.ph, it.hue, deep(L.d));
-      else if (it.kind === 'cuke') cucumber(cx, ix, iy, it.s * .9, t, it.ph);
-      else { const sp = it.kind === 'fan' ? FANS[it.v] : WHIPS[it.v % 2], sc = it.s * .55, rot = Math.sin(t * .9 + it.ph) * .05;
-        cx.save(); cx.translate(ix, iy); cx.rotate(rot); cx.globalAlpha = .95; cx.drawImage(sp, -sp.width * sc / 2, -sp.height * sc, sp.width * sc, sp.height * sc); cx.restore(); cx.globalAlpha = 1; }
-    }
+  wall(cx, 0, W, H, yOf, depthAt); wall(cx, 1, W, H, yOf, depthAt);
+  for (const a of ANEM) {
+    const y = yOf(a.d); if (y < -60 || y > H + 60) continue;
+    const w = wallAt(a.d, a.side) * W, x = a.side ? W - w + 3 : w - 3;
+    cx.save(); cx.translate(x, y + 4); cx.rotate(a.side ? -1.05 : 1.05); anemone(cx, 0, 0, a.s, t, a.ph, a.hue, deep(a.d)); cx.restore();
   }
 }

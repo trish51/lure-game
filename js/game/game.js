@@ -99,7 +99,7 @@ export function countUp(set, from, to, ms = 800) { const t0 = performance.now();
 function reveal(ti) {
   const pl = curP(), r = pl.res[G.i], t = tierOf(ti); G.phase = 'reveal';
   const oldPts = pl.pts; pl.pts += r.pts; S.camT = pl.depth; S.fishT = pl.depth;
-  const nm = $('rname'); nm.style.color = t.c; nm.style.textShadow = `0 0 30px ${hexA(t.c, .5)}`;
+  const nm = $('rname'); nm.classList.toggle('long', t.n.length > 10); nm.style.color = t.c; nm.style.textShadow = `0 0 30px ${hexA(t.c, .5)}`;
   nm.innerHTML = t.n.split('').map((c, i) => `<span style="animation-delay:${i * 35}ms">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
   $('rq').textContent = r.a ? cap(r.a) : '';
   let chips = `<span style="color:${t.c};background:${hexA(t.c, .13)}">+${ti < 0 ? 0 : T[ti].p}</span>`;

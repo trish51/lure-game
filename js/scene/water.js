@@ -1,5 +1,5 @@
 // GPU-rendered sky gradient and water: depth colour, moving caustic light near the surface,
-// light shafts from the moon, slow drifting haze and a moon glitter path. Falls back to a plain gradient.
+// light shafts from the moon and slow drifting haze. Falls back to a plain gradient.
 const VS = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FS = `precision highp float;
 uniform vec2 uRes;uniform float uTime,uCam,uPPM,uAnchor,uScale,uMoonX,uMoonY,uMoonA;
@@ -36,15 +36,13 @@ void main(){
   float dd=max(d,0.);
   col=waterCol(dd);
   float haze=fbm(vec2(x/220.,dd/160.)+vec2(uTime*.02,-uTime*.015));
-  col*=.85+.3*haze;
+  col*=.93+.14*haze;
   float near=exp(-dd/90.);
-  col+=vec3(.35,.65,.7)*caustic(vec2(x/120.,dd/55.),uTime)*.22*near;
+  col+=vec3(.35,.65,.7)*caustic(vec2(x/120.,dd/55.),uTime)*.14*near;
   float ang=(x-uMoonX)/max(1.,y-surf+60.);
   float rays=pow(noise(vec2(ang*7.+uTime*.05,uTime*.07)),3.)*exp(-dd/260.);
-  col+=vec3(.5,.75,.85)*rays*.13;
+  col+=vec3(.5,.75,.85)*rays*.09;
   float below=y-ws;
-  if(below<120.){float gl=noise(vec2(x*.09,below*.35-uTime*1.6))*noise(vec2(x*.05+uTime*.3,below*.2));
-   float band=exp(-abs(x-uMoonX)/(20.+below*.5))*exp(-below/70.);col+=vec3(.9,.95,1.)*smoothstep(.35,.6,gl)*band*.9*uMoonA;}
   col=mix(col,vec3(.6,.85,.92),smoothstep(3.,0.,below)*.45);
  }
  vec2 uv=gl_FragCoord.xy/uRes;col*=1.-.25*pow(length(uv-.5)*1.25,2.);
@@ -65,7 +63,7 @@ export function createWater(canvas) {
   const U = {}; for (const n of ['uRes', 'uTime', 'uCam', 'uPPM', 'uAnchor', 'uScale', 'uMoonX', 'uMoonY', 'uMoonA']) U[n] = gl.getUniformLocation(pr, n);
   let scale = 1;
   return {
-    resize(w, h) { scale = Math.min(1, (devicePixelRatio || 1) * .6); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); gl.viewport(0, 0, canvas.width, canvas.height); },
+    resize(w, h) { scale = Math.min(1.5, devicePixelRatio || 1); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); gl.viewport(0, 0, canvas.width, canvas.height); },
     draw(o) {
       gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uScale, scale);
       gl.uniform1f(U.uTime, o.t); gl.uniform1f(U.uCam, o.cam); gl.uniform1f(U.uPPM, o.ppm); gl.uniform1f(U.uAnchor, o.anchor);
