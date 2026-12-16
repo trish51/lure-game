@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Lure</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Lure is a free daily rare-answer word game set in a bioluminescent night ocean. You answer seven everyday prompts against the clock and each answer sinks into the dark: common answers stay in the shallows, rare ones glow violet and gold in the abyss. An illustrated anglerfish lights the way past glowing anemones, sea fans and jellyfish. Daily and unlimited dives, themed packs including Fiction and a South African Mzansi pack, and pass-and-play party.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="water" aria-hidden="true"></canvas>
+<canvas id="sea" aria-hidden="true"></canvas>
+
+<header id="hud" class="bare">
+  <button class="ib glass" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/></svg></button>
+  <div class="hv"><b id="hd">0</b><span>m</span></div>
+  <div id="dots"></div>
+  <div class="hv"><b id="hs">0</b><span>pts</span></div>
+  <button class="ib glass" id="sndBtn" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l5 4V6L8 10z"/><path id="sndw" d="M16.5 9.5a4 4 0 0 1 0 5M19 7a7.5 7.5 0 0 1 0 10"/></svg></button>
+</header>
+
+<section id="title">
+  <h1>lure</h1>
+  <p class="tg1">Rare answers sink deeper.</p>
+  <div class="foot">
+    <div class="seg glass" role="group" aria-label="Game mode"><span class="knob" id="knob"></span><button data-m="daily">Daily</button><button data-m="unlimited">Unlimited</button></div>
+    <div id="modeHint"></div>
+    <button class="btn pri" id="beginBtn">Dive</button>
+  </div>
+</section>
+
+<div id="top" class="hide">
+  <div id="pcard"><span id="pwho" class="hide"></span><span id="pn">1 / 7</span><h2 id="pt"></h2></div>
+  <form id="bar" class="glass" autocomplete="off">
+    <div id="ring"><svg viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18"/><circle id="rc" cx="20" cy="20" r="18"/></svg><b id="rn">25</b></div>
+    <input id="inp" placeholder="Type an answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer">
+    <button id="dive" type="submit" aria-label="Dive"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  </form>
+  <span id="nope"></span>
+</div>
+<div id="tag" class="hide"></div>
+
+<div id="rv" class="hide"><h2 id="rname"></h2><p id="rq"></p><div id="rchips"></div></div>
+<button id="rbtn" class="btn pri hide">Dive deeper</button>
+
+<section id="res" class="hide"></section>
+
+<div id="scrim"></div>
+<aside id="menu" aria-label="Menu"><div class="mt"><b>lure</b><button class="ib" id="mClose" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="mlist"></div></aside>
+<div id="sheet" class="hide" role="dialog" aria-modal="true"><div class="card" id="sheetc"></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
