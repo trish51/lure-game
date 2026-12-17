@@ -1,4 +1,5 @@
 // Entry point: start the scene, wire the sound button, show the home screen.
+import './config.js'; // first: settles developer mode before settings load
 import { $, settings, saveSettings } from './util.js';
 import { SFX } from './audio.js';
 import { startScene } from './scene/scene.js';
@@ -13,12 +14,15 @@ addEventListener('focusin', () => setTimeout(() => { window.scrollTo(0, 0); if (
 
 startScene();
 // Prompts load from the server; until then the Dive button waits.
+let ready = false;
 async function boot(tries = 0) {
-  const btn = $('beginBtn'); btn.disabled = true;
-  try { await loadPrompts(); btn.disabled = false; toTitle(); }
+  try { await loadPrompts(); ready = true; $('beginBtn').classList.remove('wait'); toTitle(); }
   catch (e) {
+    $('beginBtn').classList.add('wait');
     $('modeHint').textContent = 'Can’t reach the sea right now. Retrying…';
-    setTimeout(() => boot(tries + 1), Math.min(15000, 2000 * (tries + 1)));
+    setTimeout(() => boot(tries + 1), Math.min(10000, 1500 * (tries + 1)));
   }
 }
+// Block a dive until the prompts are in.
+$('beginBtn').addEventListener('click', e => { if (!ready) { e.stopImmediatePropagation(); boot(); } }, true);
 toTitle(); boot(); firstVisit();
