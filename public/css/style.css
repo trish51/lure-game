@@ -62,6 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #bar.alarm #rc{stroke:var(--warn)}#bar.alarm #rn{color:var(--warn)}
 #nope{display:block;height:22px;margin-top:8px;font-size:14px;color:var(--warn);opacity:0}
 #nope.go{animation:np 1.5s ease-out}
+#nope.wait{opacity:.85;color:var(--dim);animation:busy .9s ease-in-out infinite alternate}
 @keyframes np{12%{opacity:1}70%{opacity:1}100%{opacity:0}}
 .shake{animation:sh .38s}
 @keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}

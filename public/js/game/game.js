@@ -60,7 +60,9 @@ function wrong(msg) {
 // Answers are checked on the server, so the lists never reach the browser.
 async function check(raw) {
   G.phase = 'check'; $('dive').disabled = true; $('bar').classList.add('busy');
+  const f = $('nope'), slow = setTimeout(() => { f.classList.remove('go'); f.textContent = 'Listening for an echo…'; f.classList.add('wait'); }, 700);
   const j = await checkAnswer(G.ids[G.i], raw);
+  clearTimeout(slow); f.classList.remove('wait'); if (!f.classList.contains('go')) f.textContent = '';
   $('bar').classList.remove('busy'); $('dive').disabled = false;
   return j;
 }
@@ -105,7 +107,7 @@ function land(e, raw) {
     setTimeout(() => { S.tag = null; show('tag', false); tag.getAnimations().forEach(a => a.cancel()); pl.depth += sink; reveal(ti); }, 480);
   } };
 }
-export function countUp(set, from, to, ms = 800) { const t0 = performance.now(); const st = n => { const p = Math.min(1, (n - t0) / ms); set(fmt(from + (to - from) * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+export function countUp(set, from, to, ms = 800) { const t0 = performance.now(); const st = n => { const p = Math.max(0, Math.min(1, (n - t0) / ms)); set(fmt(from + (to - from) * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 function reveal(ti) {
   const pl = curP(), r = pl.res[G.i], t = tierOf(ti); G.phase = 'reveal';
   const oldPts = pl.pts; pl.pts += r.pts; S.camT = pl.depth; S.fishT = pl.depth;
