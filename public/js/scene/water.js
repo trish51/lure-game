@@ -35,13 +35,14 @@ void main(){
  }else{
   float dd=max(d,0.);
   col=waterCol(dd);
-  float haze=fbm(vec2(x/220.,dd/160.)+vec2(uTime*.02,-uTime*.015));
+  vec2 hp=vec2(x/220.,dd/160.)+vec2(uTime*.02,-uTime*.015);float haze=.5*noise(hp)+.25*noise(hp*2.03+vec2(17.1,9.2))+.125;
   col*=.93+.14*haze;
   float near=exp(-dd/90.);
-  col+=vec3(.35,.65,.7)*caustic(vec2(x/120.,dd/55.),uTime)*.14*near;
-  float ang=(x-uMoonX)/max(1.,y-surf+60.);
-  float rays=pow(noise(vec2(ang*7.+uTime*.05,uTime*.07)),3.)*exp(-dd/260.);
-  col+=vec3(.5,.75,.85)*rays*.09;
+  if(near>.004)col+=vec3(.35,.65,.7)*caustic(vec2(x/120.,dd/55.),uTime)*.14*near;
+  float rk=exp(-dd/260.);
+  if(rk>.004){float ang=(x-uMoonX)/max(1.,y-surf+60.);
+  float rays=pow(noise(vec2(ang*7.+uTime*.05,uTime*.07)),3.)*rk;
+  col+=vec3(.5,.75,.85)*rays*.09;}
   float below=y-ws;
   col=mix(col,vec3(.6,.85,.92),smoothstep(3.,0.,below)*.45);
  }
@@ -63,7 +64,8 @@ export function createWater(canvas) {
   const U = {}; for (const n of ['uRes', 'uTime', 'uCam', 'uPPM', 'uAnchor', 'uScale', 'uMoonX', 'uMoonY', 'uMoonA']) U[n] = gl.getUniformLocation(pr, n);
   let scale = 1;
   return {
-    resize(w, h) { scale = Math.min(1.5, devicePixelRatio || 1); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); gl.viewport(0, 0, canvas.width, canvas.height); },
+    // The water is soft and smooth, so it renders at reduced resolution and the browser scales it up.
+    resize(w, h) { scale = .55; canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); gl.viewport(0, 0, canvas.width, canvas.height); },
     draw(o) {
       gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uScale, scale);
       gl.uniform1f(U.uTime, o.t); gl.uniform1f(U.uCam, o.cam); gl.uniform1f(U.uPPM, o.ppm); gl.uniform1f(U.uAnchor, o.anchor);
