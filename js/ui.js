@@ -83,7 +83,7 @@ function howto() {
    <div class="row st"><span class="num">2</span><span>Type any correct answer before the clock runs out</span></div>
    <div class="row st"><span class="num">3</span><span>The rarer your answer, the deeper it sinks and the more it scores</span></div>
    <div class="row st"><span class="num">4</span><span>Wrong guesses are free. Keep trying</span></div></div>
-  <div class="tierline">${[0, 2, 3, 4].map(i => `<span><i class="tdot" style="background:${T[i].c}"></i>${T[i].n} ${T[i].p}</span>`).join('')}</div>${btn()}`);
+  <div class="tierline">${[0, 2, 3, 4, 1].map(i => `<span><i class="tdot" style="background:${T[i].c}"></i>${T[i].n} ${T[i].p}</span>`).join('')}</div>${btn()}`);
 }
 function archive() {
   const n = realDayNum(new Date()), d = store.get('daily', {}); let rows = '';

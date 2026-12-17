@@ -4,7 +4,7 @@ import { mulberry, dkey, dateOfNum } from '../util.js';
 
 export const T = [
   { n: 'Shallows', p: 10, c: '#a9c3d3', e: '⬜' },
-  { n: 'Uncharted', p: 15, c: '#7cffb2', e: '🟩' },
+  { n: 'Lone light', p: 150, c: '#ff8ad8', e: '🟥' },
   { n: 'Schooling', p: 30, c: '#2ee6d6', e: '🟦' },
   { n: 'Rare', p: 60, c: '#a78bfa', e: '🟪' },
   { n: 'Abyssal', p: 100, c: '#ffc857', e: '🟨' }
