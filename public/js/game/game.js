@@ -140,7 +140,6 @@ function finish() {
     const hist = store.get('history', []); hist.unshift({ label: G.label, pts: pl.pts, when: rec.when }); store.set('history', hist.slice(0, 60));
     const st = store.get('stats', { best: 0, games: 0, total: 0 }); st.best = Math.max(st.best, pl.pts); st.games++; st.total += pl.pts; store.set('stats', st);
     if (G.mode === 'daily') { const d = store.get('daily', {}); d[G.num] = rec; store.set('daily', d); }
-    store.set('used', G.ids.concat(store.get('used', [])).slice(0, 40));
     G.lastRec = rec; G.saved = saveDive(rec);
   }
   const { W } = view();

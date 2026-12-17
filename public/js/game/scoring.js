@@ -1,6 +1,6 @@
 // Tiers, points and prompt selection. Answer matching happens on the server.
 import { P } from '../data.js';
-import { mulberry, dkey, dateOfNum } from '../util.js';
+import { mulberry, dkey, dateOfNum, store } from '../util.js';
 
 export const T = [
   { n: 'Shallows', p: 10, c: '#a9c3d3', e: '⬜' },
@@ -35,3 +35,24 @@ export function pick(n, rand, pool, avoid) {
   return out;
 }
 export const dailyIds = n => pick(7, mulberry(dkey(dateOfNum(n)) * 7 + 13), MAIN());
+
+// Unlimited, packs and party deal from a shuffled deck kept per mode on this device:
+// every prompt comes up once, in random order, before any prompt repeats.
+// New prompts added to the database are shuffled into the current deck.
+export function deal(key, n, pool) {
+  const byId = new Map(pool.map(i => [P[i].id, i])), K = 'deck:' + key;
+  const st = store.get(K, { deck: [], seen: [] });
+  let deck = st.deck.filter(id => byId.has(id)), seen = st.seen.filter(id => byId.has(id));
+  for (const id of byId.keys()) if (!deck.includes(id) && !seen.includes(id)) deck.splice(Math.floor(Math.random() * (deck.length + 1)), 0, id);
+  const out = [];
+  while (out.length < Math.min(n, byId.size)) {
+    if (!deck.length) {
+      // start a fresh round: shuffle everything except what this dive already has
+      seen = []; deck = [...byId.keys()].filter(id => !out.includes(id));
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    }
+    const id = deck.shift(); out.push(id); seen.push(id);
+  }
+  store.set(K, { deck, seen });
+  return out.map(id => byId.get(id));
+}

@@ -1,7 +1,7 @@
 // Screens and panels: home, menu, settings, how to play, packs, archive, stats, party, results.
 import { PACKS, curve as fetchCurve } from './data.js';
 import { $, esc, cap, store, settings, saveSettings, dayNum, realDayNum, dateOfNum } from './util.js';
-import { T, tierOf, pick, dailyIds, idxOf, MAIN, OPEN } from './game/scoring.js';
+import { T, tierOf, deal, dailyIds, idxOf, MAIN, OPEN } from './game/scoring.js';
 import { CONFIG } from './config.js';
 import { SFX } from './audio.js';
 import { S, titleCam, initMotes } from './scene/scene.js';
@@ -29,8 +29,8 @@ export function daily(n) {
   if (done && !settings.dev) return results(done);
   newGame('daily', dailyIds(n), 'Daily dive #' + n, null, n);
 }
-export const unlimited = () => newGame('unlimited', pick(7, Math.random, OPEN(), store.get('used', [])), 'Unlimited');
-export const playPack = k => newGame(k === 'mzansi' ? 'mzansi' : 'pack', pick(7, Math.random, idxOf(x => x === k)), PACKS[k], null, k);
+export const unlimited = () => newGame('unlimited', deal('unlimited', 7, OPEN()), 'Unlimited');
+export const playPack = k => newGame(k === 'mzansi' ? 'mzansi' : 'pack', deal('pack:' + k, 7, idxOf(x => x === k)), PACKS[k], null, k);
 $('beginBtn').onclick = () => { SFX.bloop(); settings.mode === 'unlimited' ? unlimited() : daily(); };
 
 // ---------- menu ----------
@@ -125,7 +125,7 @@ function partySetup() {
     $('sheetc').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pnames.splice(+b.dataset.rm, 1); draw(); });
     $('sheetc').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { pcount = +b.dataset.n; draw(); });
     const a = $('pAdd'); if (a) a.onclick = () => { pnames.push('Player ' + (pnames.length + 1)); draw(); };
-    $('pGo').onclick = () => newGame('party', pick(pcount, Math.random, MAIN()), 'Party', pnames.map((n, i) => n.trim() || 'Player ' + (i + 1)));
+    $('pGo').onclick = () => newGame('party', deal('party', pcount, MAIN()), 'Party', pnames.map((n, i) => n.trim() || 'Player ' + (i + 1)));
   };
   draw();
 }
@@ -137,12 +137,29 @@ export function handoff(pl, go) {
   $('hGo').onclick = () => { lockSheet = false; go(); };
 }
 export function partyEnd() {
-  const ps = G.players.slice().sort((a, b) => b.pts - a.pts); $('hud').classList.add('bare');
+  const ps = G.players.map((x, i) => ({ ...x, i })).sort((a, b) => b.pts - a.pts); $('hud').classList.add('bare');
   sheet(`<p class="lead" style="margin:0;color:var(--gold)">Winner</p><h2 style="font-size:36px;margin:2px 0 14px">${esc(ps[0].n)}</h2>
-   <div class="grp">${ps.map((x, i) => `<div class="row"><span>${i + 1}. ${esc(x.n)}<small>${x.res.map(r => `<i class="tdot" style="width:8px;height:8px;margin-right:4px;background:${tierOf(r.ti).c}"></i>`).join('')}</small></span><b>${x.pts}</b></div>`).join('')}</div>
-   <div class="acts"><button class="btn pri" id="pAgain">Play again</button><button class="btn sec" id="pHome">Home</button></div>`);
-  $('pAgain').onclick = () => newGame('party', pick(G.ids.length, Math.random, MAIN()), 'Party', G.players.map(p => p.n));
+   <div class="grp">${ps.map((x, r) => `<button class="row prow" data-p="${x.i}"><span>${r + 1}. ${esc(x.n)}<small>${x.res.map(q => `<i class="tdot" style="width:8px;height:8px;margin-right:4px;background:${tierOf(q.ti).c}"></i>`).join('')}</small></span><b>${x.pts}<em class="chev">›</em></b></button>`).join('')}</div>
+   <p class="hint">Tap a player to see their answers</p>
+   <div class="acts two"><button class="btn pri wide" id="pAgain">Play again</button><button class="btn sec" id="pAll">All answers</button><button class="btn sec" id="pHome">Home</button></div>`);
+  $('sheetc').querySelectorAll('.prow').forEach(b => b.onclick = () => playerAnswers(+b.dataset.p));
+  $('pAll').onclick = allAnswers;
+  $('pAgain').onclick = () => newGame('party', deal('party', G.ids.length, MAIN()), 'Party', G.players.map(p => p.n));
   $('pHome').onclick = toTitle;
+}
+const ansRow = (r, who) => `<div><i style="background:${tierOf(r.ti).c};box-shadow:0 0 8px ${tierOf(r.ti).c}"></i><span>${esc(r.a ? cap(r.a) : '—')}<small>${esc(who)}</small></span><b style="color:${tierOf(r.ti).c}">+${r.pts}</b></div>`;
+function playerAnswers(i) {
+  const p = G.players[i];
+  sheet(`<h2>${esc(p.n)}</h2><p class="lead" style="margin:-4px 0 10px">${p.pts} pts</p>
+   <div class="alist glass">${p.res.map(r => ansRow(r, r.q.replace(/^Name /, ''))).join('')}</div>
+   <div class="acts two"><button class="btn sec wide" id="pBack">Back</button></div>`);
+  $('pBack').onclick = partyEnd;
+}
+function allAnswers() {
+  sheet(`<h2>All answers</h2>
+   ${G.ids.map((_, k) => `<div class="qblock"><p class="qh">${esc((G.players[0].res[k] || {}).q || '')}</p><div class="alist glass">${G.players.map(p => p.res[k] ? ansRow(p.res[k], p.n) : '').join('')}</div></div>`).join('')}
+   <div class="acts two"><button class="btn sec wide" id="pBack">Back</button></div>`);
+  $('pBack').onclick = partyEnd;
 }
 
 // ---------- results ----------
