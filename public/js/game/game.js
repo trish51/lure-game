@@ -1,8 +1,7 @@
 // Turn flow: prompt -> answer -> the answer sinks -> reveal -> next prompt.
-import { P } from '../data/prompts.js';
+import { P, checkAnswer, saveDive } from '../data.js';
 import { $, fmt, cap, esc, hexA, store, settings } from '../util.js';
-import { build, lookup, ptsOf, tierOf, shownName, T } from './scoring.js';
-import { CONFIG } from '../config.js';
+import { ptsOf, tierOf, T } from './scoring.js';
 import { SFX } from '../audio.js';
 import { S, yOf, view, bubbles, burst, splash, angler } from '../scene/scene.js';
 import { results, partyEnd, handoff, closeMenu, closeSheet } from '../ui.js';
@@ -11,7 +10,7 @@ export const G = { players: [], ids: null };
 const secs = () => settings.relaxed ? 40 : 25;
 let timer = null;
 const curP = () => G.players[G.pi];
-const prompt = () => build(P[G.ids[G.i]]);
+const prompt = () => P[G.ids[G.i]];
 export const show = (id, on) => $(id).classList.toggle('hide', !on);
 export function hideAll() { ['title', 'res', 'top', 'rv', 'rbtn', 'tag'].forEach(i => show(i, false)); S.alarm = 0; $('bar').classList.remove('alarm'); }
 export function stopTimers() { clearInterval(timer); }
@@ -58,26 +57,37 @@ function wrong(msg) {
   const b = $('bar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('inp').select();
   S.lure = '#ff8a5c'; setTimeout(() => { if (G.phase === 'answer') S.lure = '#a8f4ff'; }, 500);
 }
+// Answers are checked on the server, so the lists never reach the browser.
+async function check(raw) {
+  G.phase = 'check'; $('dive').disabled = true; $('bar').classList.add('busy');
+  const j = await checkAnswer(G.ids[G.i], raw);
+  $('bar').classList.remove('busy'); $('dive').disabled = false;
+  return j;
+}
 $('bar').onsubmit = async ev => {
   ev.preventDefault(); if (G.phase !== 'answer') return;
   const raw = $('inp').value.trim(); if (!raw) return;
-  const p = prompt(), e = lookup(p, raw);
-  if (e) { if (G.taken.has(e)) return wrong('Already taken by ' + G.players[G.taken.get(e)].n); return land(e, raw); }
-  if (CONFIG.validateUrl) {
-    G.phase = 'check'; $('dive').disabled = true;
-    let j = {}; try { const r = await fetch(CONFIG.validateUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: p[1], answer: raw }) }); j = await r.json(); } catch (err) { /* checker offline */ }
-    if (G.phase !== 'check') return; G.phase = 'answer'; $('dive').disabled = false;
-    if (j.valid) return land({ name: raw, ti: 1, share: 0, fic: !!j.fiction, off: !!j.offensive }, raw);
-  }
+  const j = await check(raw);
+  if (G.phase === 'late') return land(j && j.hit && !G.taken.has(j.key) ? j : null, raw); // the clock ran out while checking
+  if (G.phase !== 'check') return; G.phase = 'answer';
+  if (!j) return wrong('Signal lost. Try again');
+  if (j.hit) { if (G.taken.has(j.key)) return wrong('Already taken by ' + G.players[G.taken.get(j.key)].n); return land(j, raw); }
   wrong('No echo. Try another');
 };
-function timeUp() { if (G.phase !== 'answer') return; const raw = $('inp').value.trim(), e = raw ? lookup(prompt(), raw) : null; land(e && !G.taken.has(e) ? e : null, raw); }
+async function timeUp() {
+  if (G.phase === 'check') { G.phase = 'late'; return; }
+  if (G.phase !== 'answer') return;
+  const raw = $('inp').value.trim();
+  if (!raw) return land(null, raw);
+  const j = await check(raw);
+  land(j && j.hit && !G.taken.has(j.key) ? j : null, raw);
+}
 
 function land(e, raw) {
   stopTimers(); G.phase = 'sink'; S.alarm = 0; $('bar').classList.remove('alarm');
   const pl = curP(), ti = e ? e.ti : -1, pts = ptsOf(e), sink = pts.total * 10, { W } = view();
-  if (e && e.rank != null) G.taken.set(e, G.pi);
-  const p0 = prompt(), shown = shownName(p0, e, raw);
+  if (e) G.taken.set(e.key, G.pi);
+  const p0 = prompt(), shown = e ? e.shown : raw;
   pl.res[G.i] = { q: p0[1], a: e ? shown : (raw || ''), ti, pts: pts.total, bonus: pts.bonus, off: pts.off };
   $('inp').blur(); show('top', false);
   const tag = $('tag'); tag.textContent = cap(e ? shown : (raw || '…')); tag.style.setProperty('--c', '#eaf6fb'); show('tag', true);
@@ -129,7 +139,7 @@ function finish() {
     const st = store.get('stats', { best: 0, games: 0, total: 0 }); st.best = Math.max(st.best, pl.pts); st.games++; st.total += pl.pts; store.set('stats', st);
     if (G.mode === 'daily') { const d = store.get('daily', {}); d[G.num] = rec; store.set('daily', d); }
     store.set('used', G.ids.concat(store.get('used', [])).slice(0, 40));
-    G.lastRec = rec;
+    G.lastRec = rec; G.saved = saveDive(rec);
   }
   const { W } = view();
   S.speed = 1.1; S.camT = -30; S.fishT = 40; S.fishRate = 1.25; S.swim = .6;

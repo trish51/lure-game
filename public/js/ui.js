@@ -1,7 +1,7 @@
 // Screens and panels: home, menu, settings, how to play, packs, archive, stats, party, results.
-import { P, PACKS } from './data/prompts.js';
+import { PACKS, curve as fetchCurve } from './data.js';
 import { $, esc, cap, store, settings, saveSettings, dayNum, realDayNum, dateOfNum } from './util.js';
-import { T, tierOf, simulate, pick, dailyIds, idxOf, MAIN, OPEN } from './game/scoring.js';
+import { T, tierOf, pick, dailyIds, idxOf, MAIN, OPEN } from './game/scoring.js';
 import { CONFIG } from './config.js';
 import { SFX } from './audio.js';
 import { S, titleCam, initMotes } from './scene/scene.js';
@@ -29,7 +29,7 @@ export function daily(n) {
   if (done && !settings.dev) return results(done);
   newGame('daily', dailyIds(n), 'Daily dive #' + n, null, n);
 }
-export const unlimited = () => newGame('unlimited', pick(7, Math.random, OPEN, store.get('used', [])), 'Unlimited');
+export const unlimited = () => newGame('unlimited', pick(7, Math.random, OPEN(), store.get('used', [])), 'Unlimited');
 export const playPack = k => newGame(k === 'mzansi' ? 'mzansi' : 'pack', pick(7, Math.random, idxOf(x => x === k)), PACKS[k], null, k);
 $('beginBtn').onclick = () => { SFX.bloop(); settings.mode === 'unlimited' ? unlimited() : daily(); };
 
@@ -125,7 +125,7 @@ function partySetup() {
     $('sheetc').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pnames.splice(+b.dataset.rm, 1); draw(); });
     $('sheetc').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { pcount = +b.dataset.n; draw(); });
     const a = $('pAdd'); if (a) a.onclick = () => { pnames.push('Player ' + (pnames.length + 1)); draw(); };
-    $('pGo').onclick = () => newGame('party', pick(pcount, Math.random, MAIN), 'Party', pnames.map((n, i) => n.trim() || 'Player ' + (i + 1)));
+    $('pGo').onclick = () => newGame('party', pick(pcount, Math.random, MAIN()), 'Party', pnames.map((n, i) => n.trim() || 'Player ' + (i + 1)));
   };
   draw();
 }
@@ -141,14 +141,17 @@ export function partyEnd() {
   sheet(`<p class="lead" style="margin:0;color:var(--gold)">Winner</p><h2 style="font-size:36px;margin:2px 0 14px">${esc(ps[0].n)}</h2>
    <div class="grp">${ps.map((x, i) => `<div class="row"><span>${i + 1}. ${esc(x.n)}<small>${x.res.map(r => `<i class="tdot" style="width:8px;height:8px;margin-right:4px;background:${tierOf(r.ti).c}"></i>`).join('')}</small></span><b>${x.pts}</b></div>`).join('')}</div>
    <div class="acts"><button class="btn pri" id="pAgain">Play again</button><button class="btn sec" id="pHome">Home</button></div>`);
-  $('pAgain').onclick = () => newGame('party', pick(G.ids.length, Math.random, MAIN), 'Party', G.players.map(p => p.n));
+  $('pAgain').onclick = () => newGame('party', pick(G.ids.length, Math.random, MAIN()), 'Party', G.players.map(p => p.n));
   $('pHome').onclick = toTitle;
 }
 
 // ---------- results ----------
-export function results(rec) {
+export async function results(rec) {
   hideAll(); $('hud').classList.add('bare'); S.camT = -30; S.moonT = 0;
-  const sims = simulate(rec.ids), below = sims.filter(s => s < rec.pts).length + sims.filter(s => s === rec.pts).length / 2, pct = Math.round(below / sims.length * 100);
+  if (G.saved) { await G.saved; G.saved = null; } // include this dive in today's real scores
+  const cv = await fetchCurve(rec), sims = cv && cv.scores.length ? cv.scores : [rec.pts];
+  const note = !cv ? 'Could not reach the server to compare scores.' : cv.real ? `Compared with ${cv.n.toLocaleString('en-US')} divers today.` : 'Compared with estimated divers until more people play.';
+  const below = sims.filter(s => s < rec.pts).length + sims.filter(s => s === rec.pts).length / 2, pct = Math.round(below / sims.length * 100);
   const chip = pct >= 50 ? `Top ${Math.max(1, 100 - pct)}%` : `Beat ${pct}%`;
   const MX = Math.max(700, rec.pts), NB = Math.ceil(MX / 10) + 1, bins = new Array(NB).fill(0);
   for (const s of sims) bins[Math.min(NB - 1, Math.round(s / 10))]++;
@@ -164,7 +167,7 @@ export function results(rec) {
    ${curve}
    <div class="alist glass">${rec.res.map(r => `<div><i style="background:${tierOf(r.ti).c};box-shadow:0 0 8px ${tierOf(r.ti).c}"></i><span>${esc(r.a ? cap(r.a) : '—')}<small>${esc(r.q.replace(/^Name /, ''))}</small></span><b style="color:${tierOf(r.ti).c}">+${r.pts}</b></div>`).join('')}</div>
    <div class="racts"><button class="btn pri wide" id="rAgain">Dive again</button><button class="btn sec" id="rCopy">Share</button><button class="btn sec" id="rHome">Home</button></div>
-   <p class="note">Rarity is estimated from built-in answer lists for now.</p></div>`;
+   <p class="note">${note}</p></div>`;
   show('res', true); countUp(v => { $('rsc').textContent = v; }, 0, rec.pts, 1200);
   $('rCopy').onclick = e => copy(shareText(label, rec), e.target);
   $('rAgain').onclick = () => rec.mode === 'mzansi' ? playPack('mzansi') : rec.mode === 'pack' && rec.num ? playPack(rec.num) : unlimited();

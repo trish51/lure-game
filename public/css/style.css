@@ -150,3 +150,4 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .seg2 button[aria-pressed=true]{background:var(--teal);color:#04161a}
 .step{display:inline-flex;align-items:center;gap:8px}
 .copybox{width:100%;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;font:14px Outfit,sans-serif}
+#bar.busy #dive{animation:busy .7s ease-in-out infinite alternate}@keyframes busy{from{opacity:.35}to{opacity:.9}}

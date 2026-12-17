@@ -3,46 +3,23 @@
 A free daily word game set in a bioluminescent night ocean: name something rare and watch it sink. You get 7 everyday prompts ("Name a soup").
 Any correct answer counts, but rarer answers sink deeper and score more.
 
-## Play locally
+## How it runs
 
-The game uses ES modules, so it needs a local web server (opening `index.html` directly won't work):
+Lure is hosted on Vercel with a Supabase database.
 
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
+- `public/`: the game itself (HTML, CSS, JavaScript, art). It never contains answers.
+- `api/`: small server routes on Vercel. `prompts` lists prompts, `answer` checks a guess, `finish` saves a dive, `curve` returns scores to compare against.
+- `lib/`: server code shared by the routes: answer matching and rarity, database access, the Gemini check.
+- `data/prompts.js`: the original prompt and answer lists, kept as the source for the CSVs. Not served by the site.
+- `supabase/`: the database setup SQL. `scripts/export-csv.mjs` rebuilds the import CSVs from `data/prompts.js`.
 
-## Host on GitHub Pages
+Answers live in Supabase (schema `lure`), so they cannot be found with Inspect Element. Answers that are not on the list are saved to `lure.misses` with a counter; Gemini judges each one once. Set a row's `status` to `approved` and it joins the answer list.
 
-Settings → Pages → Deploy from a branch → `main` / `(root)` → Save. The site appears at
-`https://trish51.github.io/lure-game/` after a minute.
+Environment variables on Vercel: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`. Optional: `GEMINI_MODEL`, `GEMINI_DAILY_CAP`.
 
-## Project structure
+## Adding prompts and answers
 
-```
-index.html            markup for every screen
-css/style.css         all styles
-assets/icon.svg       favicon
-js/main.js            entry point
-js/config.js          answer checker URL, developer-mode switch
-js/util.js            helpers, storage, settings, dates
-js/audio.js           synthesized sounds
-js/ui.js              home, menu, settings, packs, archive, party, results
-js/game/game.js       turn flow: prompt, answer, sink, reveal
-js/game/scoring.js    answer matching, tiers, points, prompt picking
-js/data/prompts.js    the prompt bank (70 prompts, 8 packs)
-js/scene/scene.js     sky, camera, effects, tier lines, plankton
-js/scene/water.js     WebGL water shader (caustics, light shafts, haze)
-js/scene/angler.js    the animated anglerfish
-js/scene/life.js      ledges, anemones, sea fans, jellyfish, fish
-```
-
-## Adding prompts
-
-Each entry in `js/data/prompts.js` is `[pack, prompt, answers, wordsToIgnore]`.
-Answers are listed from most to least common, separated by commas. Use `|` for aliases
-(`coca cola|coke`), a leading `~` for fictional answers (fiction bonus) and a leading `!` for
-offensive ones (half points).
+Add rows in Supabase: a row in `lure.prompts` (new id, pack, prompt), then its answers in `lure.answers` with `rank` 0 for the most common. Changes reach the game within about five minutes.
 
 ## Developer mode
 
