@@ -170,7 +170,7 @@ export function results(rec) {
   $('rAgain').onclick = () => rec.mode === 'mzansi' ? playPack('mzansi') : rec.mode === 'pack' && rec.num ? playPack(rec.num) : unlimited();
   $('rHome').onclick = toTitle;
 }
-function shareText(label, rec) { return `lure · ${label} · ${rec.pts} pts\n${rec.res.map(r => tierOf(r.ti).e).join('')}` + (/^https?:/.test(location.href) && !/claude\.ai|claudeusercontent/.test(location.href) ? '\n' + location.href.split('#')[0] : ''); }
+function shareText(label, rec) { return `lure · ${label} · ${rec.pts} pts\n${rec.res.map(r => tierOf(r.ti).e).join('')}` + (/(^|\.)(craftedbyv\.com|vercel\.app)$/.test(location.hostname) ? '\n' + location.origin + location.pathname : ''); }
 async function copy(txt, b) {
   try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; }
   catch (e) { let ta = document.querySelector('#res textarea'); if (!ta) { ta = document.createElement('textarea'); ta.rows = 3; ta.className = 'copybox'; b.closest('.racts').after(ta); } ta.value = txt; ta.select(); b.textContent = 'Copy below'; }
