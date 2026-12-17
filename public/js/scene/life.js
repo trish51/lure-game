@@ -93,8 +93,9 @@ function jelly(cx, j, x, y, t) {
   cx.restore();
 }
 
-// Rock first, then its outline, then everything that grows on it, so growth sits in front of the edge.
-function wall(cx, side, W, H, t, yOf, depthAt, deepK, anems) {
+// Anemones go first and are set into the rock, so the rock hides their base;
+// then the rock, its outline, and the grass in front of everything.
+function wall(cx, side, W, H, t, yOf, depthAt, deepK) {
   const pts = [];
   for (let y = -20; y <= H + 20; y += 8) { const d = depthAt(y), w = wallW(d, side) * W; pts.push([side ? W - w : w, y, d]); }
   if (pts.every(p => Math.abs(p[0] - (side ? W : 0)) < .5)) return;
@@ -133,11 +134,6 @@ function wall(cx, side, W, H, t, yOf, depthAt, deepK, anems) {
   }
   blades.forEach((pth, i) => { const c = GRASS[i]; cx.fillStyle = `rgb(${c[0] * dk | 0},${c[1] * dk | 0},${c[2] * dk | 0})`; cx.fill(pth); });
   if (mid > .3) { cx.fillStyle = hexA('#7ff0d0', .3 + mid * .4); cx.fill(tipsP); }
-  // anemones on top, their base sitting on the rock edge
-  for (const a of anems) {
-    const y = yOf(a.d), w = wallW(a.d, side) * W, x = side ? W - w + 4 : w - 4;
-    cx.save(); cx.translate(x, y + 2); cx.rotate(side ? -1.15 : 1.15); anemone(cx, 0, 0, a.s, t, a.ph, a.hue, deepK(a.d)); cx.restore();
-  }
 }
 
 export function drawLife(cx, v) {
@@ -147,7 +143,10 @@ export function drawLife(cx, v) {
     j.fx += j.vx * dt; if (j.fx > 1.15) j.fx = -.15; if (j.fx < -.15) j.fx = 1.15;
     const y = yOf(j.d) + Math.sin(t * .5 + j.ph) * 14; if (y < -j.s * 4 || y > H + j.s * 2 || y < surf + j.s) continue; jelly(cx, j, j.fx * W, y, t);
   }
-  const vis = [[], []];
-  for (const a of ANEM) { const y = yOf(a.d); if (y > -60 && y < H + 60) vis[a.side].push(a); }
-  wall(cx, 0, W, H, t, yOf, depthAt, deep, vis[0]); wall(cx, 1, W, H, t, yOf, depthAt, deep, vis[1]);
+  for (const a of ANEM) {
+    const y = yOf(a.d); if (y < -60 || y > H + 60) continue;
+    const w = wallW(a.d, a.side) * W, inset = 18 * a.s, x = a.side ? W - w + inset : w - inset;
+    cx.save(); cx.translate(x, y + 2); cx.rotate(a.side ? -1.15 : 1.15); anemone(cx, 0, 0, a.s, t, a.ph, a.hue, deep(a.d)); cx.restore();
+  }
+  wall(cx, 0, W, H, t, yOf, depthAt, deep); wall(cx, 1, W, H, t, yOf, depthAt, deep);
 }

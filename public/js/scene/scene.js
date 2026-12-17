@@ -7,7 +7,10 @@ import { createAngler } from './angler.js';
 import { drawLife } from './life.js';
 
 const cv = $('sea'), cx = cv.getContext('2d');
-const water = createWater($('water'));
+// Firefox on phones glitches (black squares) with a GPU layer under the drawing layer,
+// so there the water is painted in the same layer instead.
+const FIREFOX = /Firefox\//.test(navigator.userAgent);
+const water = FIREFOX ? null : createWater($('water'));
 export const angler = createAngler();
 let W = 0, H = 0, BH = 0, BW = 0, PPM = 1;
 export const view = () => ({ W, H });
@@ -27,7 +30,7 @@ let MOTE = [], FX = [];
 function initMotes() { MOTE = []; const n = calm() ? 50 : 110; for (let i = 0; i < n; i++) MOTE.push({ x: Math.random() * W, y: Math.random() * H, z: .25 + Math.random() * .9, r: .5 + Math.random() * 1.2, ph: Math.random() * 6, rgb: Math.random() < .7 ? '120,240,230' : Math.random() < .6 ? '190,170,255' : '255,215,140' }); }
 export { initMotes };
 // Drawing resolution drops automatically if the device can't keep up.
-const QUAL = [1.75, 1.4, 1.1]; let qual = 0;
+const QUAL = [1.75, 1.4, 1.1]; let qual = FIREFOX ? 1 : 0;
 function resize() {
   const dpr = Math.min(QUAL[qual], devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   if (W !== BW || H > BH) { BW = W; BH = H; }
@@ -72,13 +75,27 @@ function dot(x, y, r, rgb, a) {
 }
 const CLOUD_IMG = CLOUDS.map(c => { const w = 460; return { img: sprite(w, (q, s) => { for (const p of c.p) { const gx = s / 2 + p.dx, gy = s / 2 + p.dy, gr = q.createRadialGradient(gx, gy, 0, gx, gy, p.r); gr.addColorStop(0, `rgba(150,178,215,${c.a})`); gr.addColorStop(1, 'rgba(150,178,215,0)'); q.fillStyle = gr; q.fillRect(gx - p.r, gy - p.r, p.r * 2, p.r * 2); } }), half: w / 2 }; });
 
+// Plain gradient water (no GPU layer): sky above the surface, depth colour below.
+const WC = [[0, [.07, .24, .32]], [120, [.04, .16, .24]], [450, [.025, .1, .17]], [1100, [.016, .06, .115]], [2800, [.01, .035, .075]], [7600, [.004, .01, .025]]];
+const waterCol = d => { d = Math.max(0, d); for (let i = 1; i < WC.length; i++) if (d <= WC[i][0] || i === WC.length - 1) { const [d0, a] = WC[i - 1], [d1, b] = WC[i], k = Math.min(1, (d - d0) / (d1 - d0)); return `rgb(${a.map((v, j) => Math.round((v + (b[j] - v) * k) * 255)).join(',')})`; } };
+function paintWater(surf) {
+  const g = cx.createLinearGradient(0, 0, 0, H), dAt = y => S.cam + (y - anchor()) / PPM;
+  if (surf > 0) {
+    const k = Math.min(1, surf / H);
+    g.addColorStop(0, '#02060f'); g.addColorStop(k * .999, '#16304f');
+    if (surf < H) { g.addColorStop(k, waterCol(0)); g.addColorStop(1, waterCol(dAt(H))); }
+  } else { g.addColorStop(0, waterCol(dAt(0))); g.addColorStop(.5, waterCol(dAt(H / 2))); g.addColorStop(1, waterCol(dAt(H))); }
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  if (surf > 0 && surf < H) { cx.fillStyle = 'rgba(150,210,230,.35)'; cx.fillRect(0, surf - 1, W, 2); }
+}
+
 // ---------- per frame ----------
 function moonPos(surf) { return { x: W * .8, y: Math.max(96, surf - Math.min(BH * .47, surf - 96)) }; }
 function draw(dt) {
   const t = S.t, surf = yOf(0), top = Math.max(0, surf), mp = moonPos(surf);
   S.moonA += (S.moonT - S.moonA) * Math.min(1, dt * 2);
   if (water) { cx.clearRect(0, 0, W, H); water.draw({ t, cam: S.cam, ppm: PPM, anchor: anchor(), moonX: mp.x, moonY: mp.y, moonA: S.moonA }); }
-  else { const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#081631'); g.addColorStop(Math.min(1, Math.max(0, surf / H)), '#0d3446'); g.addColorStop(1, '#02060c'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+  else paintWater(surf);
   // sky details
   if (surf > 0) {
     for (const s of STARS) { const y = surf - s.fy * BH * .9; if (y < 0 || y > surf - 8) continue; const a = (.25 + .55 * (.5 + .5 * Math.sin(t * s.sp + s.tw))) * (.5 + .5 * S.moonA); dot(s.fx * W, y, s.r, s.c, a); } cx.globalAlpha = 1;
